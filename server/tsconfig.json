@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // No rootDir: `tsc` is used only for type-checking (`--noEmit`); production
+    // bundling is done by tsup. This lets the check resolve @aether/shared from
+    // source (via the base tsconfig paths) without a rootDir conflict.
+    "noEmit": true,
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.ts", "prisma/**/*.ts"]
+}

@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 800px at 50% -10%, #1b2440 0%, #0b1020 60%);
+  color: #e5e7eb;
+  font-family: 'Trebuchet MS', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The Pixi canvas fills its container and never shows a focus outline. */
+canvas {
+  display: block;
+  outline: none;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-aether text-abyss hover:shadow-glow;
+  }
+  .btn-ghost {
+    @apply btn bg-panel/70 text-slate-200 hover:bg-panel;
+  }
+  .card {
+    @apply rounded-2xl border border-white/10 bg-sky/80 backdrop-blur;
+  }
+}

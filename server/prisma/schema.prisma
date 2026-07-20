@@ -1,0 +1,161 @@
+// ===========================================================================
+// Aether Isle — Prisma schema
+// ---------------------------------------------------------------------------
+// Persistence model for players, their isles, every placed building, and the
+// full history of asynchronous PvP battles. All game-critical numbers (gold,
+// aether, trophies, levels, build timers) live here and are only ever mutated
+// by the server — the client never writes directly.
+// ===========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Enums -----------------------------------------------------------------
+
+/// Mirrors the `BuildingType` enum in @aether/shared. String values are kept
+/// identical so the two can be cast across the boundary safely.
+enum BuildingType {
+  AETHER_CORE
+  GOLD_MINE
+  AETHER_COLLECTOR
+  GOLD_VAULT
+  AETHER_VAULT
+  CANNON
+  ARROW_TOWER
+  ARMY_CAMP
+  WALL
+}
+
+// --- Accounts --------------------------------------------------------------
+
+/// A player account. Authentication only — game state lives on the Isle.
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  /// bcrypt hash of the password. The plaintext is never stored or logged.
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  isle          Isle?
+  refreshTokens RefreshToken[]
+  attacks       Battle[]       @relation("AttackerBattles")
+  defenses      Battle[]       @relation("DefenderBattles")
+
+  @@map("users")
+}
+
+/// A persisted refresh token (hashed). Enables rotating/revoking sessions
+/// without keeping a long-lived access token. Redis holds the hot session set;
+/// this table is the durable record.
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the token value — we never store the raw token.
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// --- Game state ------------------------------------------------------------
+
+/// A player's isle: the persistent economy snapshot plus its layout.
+/// `gold`/`aether` are the *settled* values as of `resourcesUpdatedAt`; the
+/// server accrues passive production forward from that timestamp on every read.
+model Isle {
+  id      String @id @default(cuid())
+  ownerId String @unique
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  name String @default("New Isle")
+
+  gold   Int @default(0)
+  aether Int @default(0)
+
+  trophies  Int @default(100)
+  coreLevel Int @default(1)
+
+  /// Last time the server settled passive resource generation for this isle.
+  resourcesUpdatedAt DateTime @default(now())
+  /// Last time this isle was raided (drives the defender attack-shield window).
+  lastAttackedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  buildings Building[]
+
+  @@index([trophies])
+  @@map("isles")
+}
+
+/// A single building instance placed on an isle.
+model Building {
+  id     String @id @default(cuid())
+  isleId String
+  isle   Isle   @relation(fields: [isleId], references: [id], onDelete: Cascade)
+
+  type  BuildingType
+  /// Top-left tile of the footprint on the isle grid.
+  tileX Int
+  tileY Int
+  /// Current *effective* level (always >= 1). During an upgrade the building
+  /// keeps functioning at this level until the timer completes.
+  level Int          @default(1)
+
+  /// True only while the very first build timer runs — the building is inert
+  /// (no production/defense) until it completes. Upgrades leave this false.
+  constructing Boolean @default(false)
+
+  /// When a build/upgrade timer completes. NULL while idle. The server is the
+  /// sole authority on whether this has elapsed.
+  upgradeCompleteAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isleId])
+  @@map("buildings")
+}
+
+/// An immutable record of one asynchronous raid. Stores the attacker's plan so
+/// the exact battle can be re-simulated/replayed and audited later.
+model Battle {
+  id String @id @default(cuid())
+
+  attackerId String
+  attacker   User   @relation("AttackerBattles", fields: [attackerId], references: [id], onDelete: Cascade)
+  defenderId String
+  defender   User   @relation("DefenderBattles", fields: [defenderId], references: [id], onDelete: Cascade)
+
+  /// Denormalized names so battle logs stay readable even after a rename.
+  attackerName String
+  defenderName String
+
+  stars               Int
+  destructionPercent  Int
+  lootGold            Int
+  lootAether          Int
+  attackerTrophyDelta Int
+
+  /// The full `AttackPlan.orders` array (deployment) for deterministic replay.
+  planJson Json
+
+  createdAt DateTime @default(now())
+
+  @@index([attackerId])
+  @@index([defenderId])
+  @@index([createdAt])
+  @@map("battles")
+}

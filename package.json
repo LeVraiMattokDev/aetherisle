@@ -1,0 +1,31 @@
+{
+  "name": "aether-isle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aether Isle: Sky Dominance — an asynchronous PvP base-builder strategy game (server-authoritative).",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build": "npm run build -w @aether/shared && npm run build -w @aether/server && npm run build -w @aether/client",
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w @aether/server\" \"npm run dev -w @aether/client\"",
+    "dev:server": "npm run dev -w @aether/server",
+    "dev:client": "npm run dev -w @aether/client",
+    "typecheck": "npm run typecheck -w @aether/shared && npm run typecheck -w @aether/server && npm run typecheck -w @aether/client",
+    "db:generate": "npm run db:generate -w @aether/server",
+    "db:migrate": "npm run db:migrate -w @aether/server",
+    "db:seed": "npm run db:seed -w @aether/server",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  }
+}
