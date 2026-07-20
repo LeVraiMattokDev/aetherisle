@@ -133,8 +133,29 @@ npm install
 ### 2. Start infrastructure
 
 ```bash
-npm run infra:up        # docker compose up -d  (Postgres :5432, Redis :6379)
+npm run infra:up        # Postgres :5432 + Redis :6379
 ```
+
+This runs `scripts/infra.mjs`, which auto-detects your Compose tool — Docker
+Compose **v2** (`docker compose`), **v1** (`docker-compose`), or **Podman**
+(`podman compose`) — and uses whichever actually works. `npm run infra:down`
+stops them.
+
+> **Hit `unknown shorthand flag: 'd' in -d`?** Your local `docker` has a Compose
+> that doesn't support `docker compose … -d` (usually Compose v1, or `docker`
+> provided by Podman). The command above now handles that automatically. If no
+> Compose is available at all, start the services directly — works with `docker`
+> or `podman`:
+>
+> ```bash
+> docker run -d --name aether-postgres \
+>   -e POSTGRES_USER=aether -e POSTGRES_PASSWORD=aether -e POSTGRES_DB=aether_isle \
+>   -p 5432:5432 postgres:16-alpine
+> docker run -d --name aether-redis -p 6379:6379 redis:7-alpine
+> # stop later:  docker rm -f aether-postgres aether-redis
+> ```
+>
+> Or point `DATABASE_URL` / `REDIS_URL` in `.env` at instances you already run.
 
 ### 3. Configure environment
 

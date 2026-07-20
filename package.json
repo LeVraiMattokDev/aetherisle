@@ -21,8 +21,8 @@
     "db:generate": "npm run db:generate -w @aether/server",
     "db:migrate": "npm run db:migrate -w @aether/server",
     "db:seed": "npm run db:seed -w @aether/server",
-    "infra:up": "docker compose up -d",
-    "infra:down": "docker compose down"
+    "infra:up": "node scripts/infra.mjs up",
+    "infra:down": "node scripts/infra.mjs down"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
