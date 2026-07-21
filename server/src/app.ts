@@ -22,6 +22,24 @@ export async function buildApp(): Promise<FastifyInstance> {
     bodyLimit: 256 * 1024,
   });
 
+  // Tolerate empty JSON bodies. Several endpoints are POSTs with no payload
+  // (matchmaking, upgrades); Fastify's default parser rejects an empty
+  // application/json body, so we treat blank bodies as `{}`.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const text = (body as string).trim();
+    if (text.length === 0) {
+      done(null, {});
+      return;
+    }
+    try {
+      done(null, JSON.parse(text));
+    } catch {
+      const err = new Error('Invalid JSON in request body') as Error & { statusCode?: number };
+      err.statusCode = 400;
+      done(err, undefined);
+    }
+  });
+
   // Cross-cutting plugins (order matters: auth + error handling before routes).
   await app.register(cors, { origin: env.CLIENT_ORIGIN, credentials: true });
   await app.register(websocket);

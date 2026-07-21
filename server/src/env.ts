@@ -1,4 +1,18 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
+
+// Load environment variables from the first .env we find, without overriding
+// anything already set in the real environment (so production/CI secrets win).
+// Checks the server package dir first, then the repo root — the documented
+// location — so `npm run dev` picks up the root .env regardless of cwd.
+for (const candidate of [resolve(process.cwd(), '.env'), resolve(process.cwd(), '..', '.env')]) {
+  if (existsSync(candidate)) {
+    loadDotenv({ path: candidate });
+    break;
+  }
+}
 
 /**
  * Strongly-typed, validated environment. The process refuses to boot if any

@@ -90,7 +90,10 @@ async function tryRefresh(): Promise<boolean> {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {};
+  // Only advertise a JSON body when we actually send one — an empty
+  // application/json request is rejected by strict body parsers.
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
   const access = tokens.access();
   if (access) headers.Authorization = `Bearer ${access}`;
 

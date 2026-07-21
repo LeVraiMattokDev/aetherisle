@@ -3,6 +3,7 @@ import { useSocket } from './hooks/useSocket';
 import { useAuthStore } from './store/authStore';
 import { useIsleStore } from './store/isleStore';
 import { useUiStore } from './store/uiStore';
+import { SkyBackground } from './components/game/SkyBackground';
 import { TopBar } from './components/ui/TopBar';
 import { Toaster } from './components/ui/Toaster';
 import LoginPage from './pages/LoginPage';
@@ -46,6 +47,9 @@ export default function App() {
 
   return (
     <>
+      <div className="fixed inset-0 -z-10">
+        <SkyBackground />
+      </div>
       {status === 'authenticated' ? (
         <AuthedApp />
       ) : status === 'guest' ? (

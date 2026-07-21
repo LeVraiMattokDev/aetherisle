@@ -2,12 +2,23 @@ import { BUILDINGS, type BuildingType } from '@aether/shared';
 import { fmtNumber } from '../../lib/format';
 import { useIsleStore } from '../../store/isleStore';
 import { useUiStore } from '../../store/uiStore';
-import { BUILDING_STYLES } from '../../game/theme';
+import { buildingSprite } from '../../game/svg';
 
 function countByType(buildings: { type: BuildingType }[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const b of buildings) counts[b.type] = (counts[b.type] ?? 0) + 1;
   return counts;
+}
+
+// Cache the SVG data-URI thumbnail per building type.
+const thumbs = new Map<BuildingType, string>();
+function thumb(type: BuildingType): string {
+  let uri = thumbs.get(type);
+  if (!uri) {
+    uri = `data:image/svg+xml,${encodeURIComponent(buildingSprite(type).svg)}`;
+    thumbs.set(type, uri);
+  }
+  return uri;
 }
 
 /** The palette of buildings the player can place, gated by core level + limits. */
@@ -46,12 +57,12 @@ export function BuildMenu() {
               }`}
             >
               <span className="flex items-center gap-2">
-                <span
-                  className="grid h-6 w-6 place-items-center rounded"
-                  style={{ background: `#${BUILDING_STYLES[def.type].top.toString(16).padStart(6, '0')}` }}
-                >
-                  {BUILDING_STYLES[def.type].glyph || '▪'}
-                </span>
+                <img
+                  src={thumb(def.type)}
+                  alt=""
+                  className="h-10 w-10 shrink-0 object-contain drop-shadow"
+                  style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }}
+                />
                 <span>
                   <span className="block font-semibold leading-tight">{def.displayName}</span>
                   <span className="block text-[11px] text-slate-400">

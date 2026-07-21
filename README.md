@@ -94,11 +94,13 @@ aether-isle/
     └── src/
         ├── api/                 # typed fetch client (auto token refresh) + endpoints
         ├── store/               # Zustand: auth, isle, ui, battle, toasts
-        ├── game/                # ⭐ Pixi.js renderers
+        ├── game/                # ⭐ Pixi.js renderers + hand-authored art
         │   ├── iso.ts           #   isometric projection maths
-        │   ├── theme.ts         #   building/troop visual styles
+        │   ├── svg.ts           #   hand-drawn SVG building/troop sprites → textures
+        │   ├── island.ts        #   the floating sky-isle terrain (vector)
+        │   ├── theme.ts         #   palette + preview colours
         │   ├── IsleRenderer.ts  #   village editor: place / move / pan / zoom / pick
-        │   └── BattleRenderer.ts#   combat replay (drives the shared Simulation)
+        │   └── BattleRenderer.ts#   combat replay + FX (drives the shared Simulation)
         ├── hooks/               # projected resources, WebSocket connection
         ├── components/          # ui (ResourceBar, BuildMenu, Inspector…) + game canvases
         └── pages/               # LoginPage, VillagePage, BattlePage
